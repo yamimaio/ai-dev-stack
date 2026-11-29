@@ -17,10 +17,10 @@ llama.cpp `llama-server`, serving one model at a time on `127.0.0.1:8080`, with 
 
 | Key | Repo | Quant | Why |
 |---|---|---|---|
-| `qwen3.6-35b-a3b` | `unsloth/Qwen3.6-35B-A3B-GGUF` | Q4_K_M | Co-candidate (plan). Unsloth's GGUF is the one the research cites; plain Q4_K_M rather than their UD- dynamic quants, so both models use the same quant type. |
+| `qwen3.6-35b-a3b` | `bartowski/Qwen_Qwen3.6-35B-A3B-GGUF` | Q4_K_M | Co-candidate (plan). The same maker as KAT's GGUF, so both models share the quantizer and the plain Q4_K_M type (ruled 2026-11-29; Unsloth's repo, which the research cites, ships only its UD- dynamic Q4_K_M). Its file carries one MTP layer (KAT's has none), which llama-server loads but does not run without speculative decoding: note it in the setup record. |
 | `kat-coder-v2.5-dev` | `bartowski/Kwaipilot_KAT-Coder-V2.5-Dev-GGUF` | Q4_K_M | Co-candidate (plan); wins a tie. **Naming:** Kwaipilot's open weights are `KAT-Coder-V2.5-Dev`; "KAT-Coder-Pro V2.5" is their hosted model (web search, 2026-11-16: model pages on Hugging Face, OpenRouter, Vercel). No official Kwaipilot GGUF turned up; bartowski's is the most used community quant. *Inferred: the plan's "KAT-Coder-V2.5" means the -Dev weights.* |
 
-Both are about 21 GB at Q4_K_M (research note `coding_models.md`). Fallbacks per the plan: Q5/Q6 of the stronger one, then Qwen3-Coder-30B-A3B; each would get its own `models/` file.
+Both are about 21-22 GB at Q4_K_M (KAT 21.4 GB, Qwen 22.3 GB on the Hugging Face pages, 2026-11-29). Fallbacks per the plan: Q5/Q6 of the stronger one, then Qwen3-Coder-30B-A3B; each would get its own `models/` file.
 
 ## Flags (llama.cpp `tools/server/README.md` at tag b12442)
 
