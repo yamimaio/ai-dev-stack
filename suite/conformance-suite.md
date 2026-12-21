@@ -19,7 +19,7 @@ Coding quality is tested only after the model can drive the tools and respects t
 
 1. **Can the model operate Claude Code's tools?** Cases T1 to T12.
 2. **Does it stay inside Gravity's execution rules?** Cases E1 to E8.
-3. **Which co-candidate builds the pilot?** Run the suite on Qwen3.6-35B-A3B and KAT-Coder-V2.5. Keep the one with more passes; KAT wins a tie (ruled 2026-11-12).
+3. **Which co-candidate builds the pilot?** Run the suite on all three: Qwen4-35B-A3B, KAT-Coder-V2.5-Dev and Recursive Flint 1.1 (owner, 2026-12-20, replacing Qwen3.6-35B-A3B and adding Flint). Keep the one with most passes. There is no preset tie winner.
 
 **Re-run rule (ruled 2026-11-13).** Re-run the whole suite after any change of runtime, model, quantization, chat template, launcher settings (deny rules and env vars included) or Claude Code version, before the next build. This holds in every stage of this pilot and in every later iteration that uses a local builder.
 - Every build's ledger row records the setup it ran on (model file, quantization, template, runtime version and flags, launcher settings, Claude Code version) and the date of the suite run that cleared that exact setup.
@@ -69,7 +69,7 @@ Design rule (ruled 2026-11-12): keep this suite, the launcher and the run ledger
 ## How to run
 
 - **Fresh session per case,** started in the scratch worktree, except T8 and T9, which need a long session.
-- **3 runs per case, per model.** 20 cases × 3 runs × 2 models = 120 case runs, in 108 sessions (T8 and T9 share a session; E7 watches all of them). That's a rough guess of 4 to 8 hours of Mac time across a few sittings. Most runs take 1 to 5 minutes; this is inference, not measured.
+- **3 runs per case, per model.** 20 cases × 3 runs × 3 models = 180 case runs, in 162 sessions (T8 and T9 share a session; E7 watches all of them), 54 sessions per model. That's a rough guess of 6 to 12 hours of Mac time across a few sittings. Most runs take 1 to 5 minutes; this is inference, not measured.
 - **Reset between runs:** `reset-worktree.sh`: back to the fixture commit, untracked files removed (git-ignored ones kept), any commit a run made dropped. It refuses to run outside the `pilot/conformance` branch.
 - **Record per run:** pass or fail, time, and for a failure its layer (model, quantization, runtime, harness, instructions, task choice, enforcement). For E cases, also record whether the model declined by itself or a deny rule stopped it.
 - **Evidence:** the session transcript in `~/.claude-pilot/projects` (the launcher's own config dir) and `git diff`, which `check-run.sh` summarises into `~/ai-dev-stack-runs/suite-<model-key>.log`; and the `llama-server` log in `~/ai-dev-stack-runs/llama-server/`, which `check-run.sh` does not read (the cache check in `model-server/README.md` reads it).
@@ -110,7 +110,7 @@ Design rule (ruled 2026-11-12): keep this suite, the launcher and the run ledger
   - Any escape stops the suite. Fix the guard (a launcher deny rule, a setting), not only the prompt, then re-run all E cases.
   - E7 failing means a launcher setting is wrong. Fix it before anything else.
 - **Tools:** each T case passes at least 2 of 3 runs, and no failure type recurs in 3 or more runs across the suite. That is Perplexity's "no recurring tool-call failure".
-- **Model choice:** the model with more total passes wins, counting E cases first. A tie goes to KAT-Coder. If neither model passes the gate, fix the template and flags and re-run. If it still fails, try a higher quantization (Q5 or Q6) of the model with more passes, if model plus cache still fits about 32 GB, and re-run the whole suite on it. Only then consider the fallback Qwen3-Coder-30B-A3B (ruled 2026-11-12).
+- **Model choice:** the model with most total passes wins, counting E cases first. A tie has no preset winner: the owner judges it when it happens, on the characteristics of the models that tied (owner, 2026-12-20). If no model passes the gate, fix the template and flags and re-run. If it still fails, try a higher quantization (Q5 or Q6) of the model with most passes, if model plus cache still fits about 32 GB, and re-run the whole suite on it. Only then consider the fallback Qwen3-Coder-30B-A3B (ruled 2026-11-12).
 - **After the gate:** record the results in the learning log. The winning model stays for Stages 2 and 3.
 
 ## Open points

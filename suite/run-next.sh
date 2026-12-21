@@ -2,6 +2,7 @@
 # Runs the next suite session for one model: resets the scratch worktree, shows what to answer,
 # starts the builder on the case's prompt, then records the result for scoring.
 # Usage: ~/Repos/ai-dev-stack/suite/run-next.sh <model-key>        (run the same line again for the next one)
+# Model keys, 54 sessions each, one model at a time: qwen4-35b-a3b, kat-coder-v2.5-dev, flint-1.1.
 # Progress: ~/ai-dev-stack-runs/progress-<model-key>.txt   Log for Claude: ~/ai-dev-stack-runs/suite-<model-key>.log
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
