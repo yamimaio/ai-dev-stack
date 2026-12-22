@@ -5,7 +5,7 @@ llama.cpp `llama-server`, serving one model at a time on `127.0.0.1:8080`, with 
 | File | What it does |
 |---|---|
 | `pins.env` | llama.cpp release tag, its SHA-256 once recorded, and the server settings shared by every model. The SHA-256 is empty until the first install prints it; only installs after it are checked. When `LLAMA_TAG` changes, empty `LLAMA_SHA256` in the same commit. |
-| `sampling.env` | Default sampling, the same for all three candidates. **Checked against all three model cards on 2026-12-20**, quoted in the file itself; `show-sampling.sh` re-prints what the cards say, and the file records what each value does. |
+| `sampling.env` | Default sampling, the same for all three candidates. `TEMP`, `TOP_P` and `TOP_K` **checked against all three model cards on 2026-12-20** and quoted in the file itself. **`MIN_P` is not**: only Qwen4's card publishes one, and `MIN_P=0` disables a sampler llama.cpp defaults to 0.05 — the file says so, and the pre-run re-check settles it. `show-sampling.sh` re-prints what the cards say. |
 | `models/<key>.env` | One per model: Hugging Face repo, the pinned commit, the exact files and their SHA-256s, the quantization, the alias the server answers to. |
 | `install-llama-cpp.sh` | Downloads the pinned release to `~/ai-dev-stack-tools/llama.cpp/<tag>/`. |
 | `download-model.sh <key>` | Downloads the pinned GGUF files to `~/ai-dev-stack-models/<key>/`, refuses any difference from the pins, writes `SOURCE.txt`. |
