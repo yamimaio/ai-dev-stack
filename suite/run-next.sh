@@ -29,8 +29,9 @@ prompt_file=$(file_for prompts "$c"); [ "$c" = T8 ] && prompt_file="$here/prompt
 hint=$(cat "$(file_for hints "$c")")
 
 cd "$WORKTREE" || exit 1
-# Keep the reset's notices (stderr) and reprint them after the clear below: a stray branch it left
-# behind is the operator's cue to clean up in teardown, and nothing else reports it.
+# Keep the reset's notices (stderr) and reprint them after the clear below: they are what the
+# operator sees at the time, and a stray branch has to be cleared before the next run of this case.
+# check-run.sh:14 separately logs the branch each run ended on, which this does not duplicate.
 reset_notes=$("$here/reset-worktree.sh" 2>&1 >/dev/null) || {
   [ -n "$reset_notes" ] && printf '%s\n' "$reset_notes" >&2
   exit 1

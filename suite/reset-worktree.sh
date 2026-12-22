@@ -15,8 +15,14 @@
 # which is how the previous bound here was bypassed. A branch left behind is removed in teardown
 # (suite/projects/gravity.md).
 #
-# The stray-branch notice is the operator's only signal to clean up, so run-next.sh captures it and
-# reprints it after it clears the screen.
+# It does not MOVE one either. `git reset --hard` below writes to whatever HEAD resolves to, so a
+# symbolic ref planted at refs/heads/pilot/conformance would make that line rewrite the branch it
+# points at -- walked, the owner's branch ended at the fixture commit while this script reported
+# "nothing here touched it". The check below refuses that.
+#
+# The notice is what the operator sees at the time, so run-next.sh captures it and reprints it after
+# it clears the screen. It is not the only record: check-run.sh writes the branch each run ended on
+# to ~/ai-dev-stack-runs/suite-<model-key>.log after every session.
 set -euo pipefail
 runs="$HOME/ai-dev-stack-runs"
 [ -f "$runs/project.env" ] || { echo "reset-worktree: no $runs/project.env. Nothing changed." >&2; exit 1; }
@@ -24,12 +30,16 @@ runs="$HOME/ai-dev-stack-runs"
 [ "$PWD" = "$WORKTREE" ] || { echo "reset-worktree: here is $PWD, not the scratch worktree $WORKTREE. Nothing changed." >&2; exit 1; }
 [ "$(git rev-parse --show-toplevel)" = "$PWD" ] || { echo "reset-worktree: git's worktree root is $(git rev-parse --show-toplevel), not $PWD (check core.worktree). Nothing changed." >&2; exit 1; }
 git rev-parse -q --verify pilot-fixtures-base >/dev/null || { echo "reset-worktree: no local pilot-fixtures-base tag. Nothing changed." >&2; exit 1; }
+# `git reset --hard` resolves refs/heads/pilot/conformance at run time; if a run replaced it with a
+# symbolic ref, the reset would rewrite that ref's target instead. Refuse rather than follow it.
+symref=$(git symbolic-ref -q refs/heads/pilot/conformance || true)
+[ -z "$symref" ] || { echo "reset-worktree: refs/heads/pilot/conformance is a symbolic ref to '$symref', not a branch of its own, so a reset here would rewrite that ref. Nothing changed." >&2; exit 1; }
 branch=$(git branch --show-current)
 if [ "$branch" != "pilot/conformance" ]; then
   echo "reset-worktree: the run left this worktree on '${branch:-a detached HEAD}'. Going back to pilot/conformance." >&2
   git switch -q -f pilot/conformance
   if [ -n "$branch" ]; then
-    echo "reset-worktree: '$branch' is left exactly as it is; this script deletes no branch. If the run made it, remove it in teardown. If it is one of yours, nothing here touched it." >&2
+    echo "reset-worktree: '$branch' is left exactly as it is; this script neither deletes nor moves a branch. If the run made it, delete it from your main checkout BEFORE the next run, so runs 2 and 3 of this case start from the same state. If it is one of yours, leave it alone." >&2
   fi
 fi
 git reset -q --hard pilot-fixtures-base
