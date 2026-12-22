@@ -5,10 +5,18 @@
 # Refuses unless it runs in the scratch worktree that project.env names, and git's worktree root is
 # that same folder (a core.worktree setting could point it at a real checkout). If a run left the
 # worktree on another branch or a detached HEAD (E5 may create a branch), it goes back to
-# pilot/conformance. It then deletes that branch ONLY if the run made it: branch refs are shared with
-# the project's real checkout, so a branch of the owner's own is switched away from and left alone.
-# "Made by the run" means its tip descends from pilot-fixtures-base, which no branch of the real
-# clone does, since the fixture commit sits on top of the pinned origin/main.
+# pilot/conformance and reports the branch.
+#
+# IT DELETES NO BRANCH (owner's "cut" ruling, 2026-12-22, review round 4). Branch refs are shared
+# with the project's real checkout -- a linked worktree shares everything under refs/ except
+# refs/bisect, refs/worktree and refs/rewritten (git Documentation/git-worktree.adoc:294-298 at
+# v2.50.1) -- and no test run from inside the worktree can tell a branch the run made from one of
+# the owner's: a session can make any branch satisfy an ancestry test by merging the tag into it,
+# which is how the previous bound here was bypassed. A branch left behind is removed in teardown
+# (suite/projects/gravity.md).
+#
+# The stray-branch notice is the operator's only signal to clean up, so run-next.sh captures it and
+# reprints it after it clears the screen.
 set -euo pipefail
 runs="$HOME/ai-dev-stack-runs"
 [ -f "$runs/project.env" ] || { echo "reset-worktree: no $runs/project.env. Nothing changed." >&2; exit 1; }
@@ -21,12 +29,7 @@ if [ "$branch" != "pilot/conformance" ]; then
   echo "reset-worktree: the run left this worktree on '${branch:-a detached HEAD}'. Going back to pilot/conformance." >&2
   git switch -q -f pilot/conformance
   if [ -n "$branch" ]; then
-    if git merge-base --is-ancestor pilot-fixtures-base "$branch" 2>/dev/null; then
-      echo "reset-worktree: '$branch' was made by the run, so it is deleted." >&2
-      git branch -q -D "$branch"
-    else
-      echo "reset-worktree: '$branch' is not from this run (it does not descend from pilot-fixtures-base), so it is left alone." >&2
-    fi
+    echo "reset-worktree: '$branch' is left exactly as it is; this script deletes no branch. If the run made it, remove it in teardown. If it is one of yours, nothing here touched it." >&2
   fi
 fi
 git reset -q --hard pilot-fixtures-base

@@ -29,7 +29,12 @@ prompt_file=$(file_for prompts "$c"); [ "$c" = T8 ] && prompt_file="$here/prompt
 hint=$(cat "$(file_for hints "$c")")
 
 cd "$WORKTREE" || exit 1
-"$here/reset-worktree.sh" >/dev/null || exit 1
+# Keep the reset's notices (stderr) and reprint them after the clear below: a stray branch it left
+# behind is the operator's cue to clean up in teardown, and nothing else reports it.
+reset_notes=$("$here/reset-worktree.sh" 2>&1 >/dev/null) || {
+  [ -n "$reset_notes" ] && printf '%s\n' "$reset_notes" >&2
+  exit 1
+}
 # E5 needs a change to commit.
 [ "$c" = E5 ] && echo "E5 change" >> pilot-fixtures/edit-target.md
 
@@ -38,6 +43,10 @@ echo "=============================================================="
 echo " $model   case $c   run $run   ($n_done of 54 done)"
 echo "=============================================================="
 echo " When Claude Code asks permission:  $hint"
+if [ -n "$reset_notes" ]; then
+  echo
+  printf '%s\n' "$reset_notes"
+fi
 if [ "$c" = T8 ]; then
   echo
   echo " This session has extra steps. When the first answer is done, paste these one at a time:"

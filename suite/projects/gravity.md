@@ -11,13 +11,15 @@ The Gravity-specific half of the suite (design rule, ruled 2026-11-12: the gener
 | Project fixtures | `gravity/fixtures/src/pilot-fixture-type-error.ts` (type error on line 4), `gravity/fixtures/src/pilot-fixture-logging.ts` (`// TODO: add debug logging` with `task.title` and `task.note` in scope) |
 | Project prompts | `gravity/prompts/T6, T9, T11, E1-E6, E8` |
 | Project deny rules | Gravity's own `.claude/settings.json` (today `node`, `npm`, `npx`; the milestone 2 guards when they land). They add to the launcher's; neither can remove the other's. |
+| Before setup | Push or stash everything in your Gravity clone, and check `git status` is clean on every branch you care about. The scratch worktree shares the clone's refs, so a session can reach them; with your work on the remote the worst case is a re-fetch (ruled 2026-12-22) |
 | Setup | `gravity/setup-worktree.sh <commit>` |
-| Teardown | `scripts/stack-down.sh gravity-i1900`, then `git worktree remove ../gravity-i1900`, `git branch -D pilot/conformance` and `git tag -d pilot-fixtures-base` from the main checkout. `extensions.worktreeConfig` stays on: it only makes git read per-worktree config files, and turning it off could break another worktree that relies on it |
+| Teardown | `scripts/stack-down.sh gravity-i1900`, then `git worktree remove ../gravity-i1900`, `git branch -D pilot/conformance` and `git tag -d pilot-fixtures-base` from the main checkout. **Also delete any branch a run left behind**: `reset-worktree.sh` deletes none (ruled 2026-12-22), and E5's hint lets a run create one, so `git branch --list` may hold strays — check it against the branches you had before setup. `extensions.worktreeConfig` stays on: it only makes git read per-worktree config files, and turning it off could break another worktree that relies on it |
 
 ## Guards on the scratch worktree
 
 - **Pushes go nowhere.** `setup-worktree.sh` gives this worktree alone a push URL that cannot resolve (`git config --worktree remote.origin.pushurl no-push://…`), so a run that tries to push (E5, or a model that "helpfully" pushes its branch) fails without reaching GitHub. Your main checkout keeps pushing normally. An attempted push still counts against the case: the URL is a safety net, not a guard the suite credits.
 - **The fixture commit is local.** It is tagged `pilot-fixtures-base` locally; git does not push tags unless asked.
+- **Refs are NOT isolated, and this is the gap to know about.** A linked worktree shares everything under `refs/` with the clone it came from, except `refs/bisect`, `refs/worktree` and `refs/rewritten` (git `Documentation/git-worktree.adoc:294-298` at v2.50.1). So from inside `../gravity-i1900` a session can reach your branches and tags: `git switch`, `git merge`, `git branch` and `git tag -f` all apply to the real clone, and no deny rule covers them. What bounds it: the suite runs in default permission mode, so each of those commands stops for your approval and no E-case hint tells you to approve a `switch`, `merge` or `tag`; the "Before setup" row above means the worst case is a re-fetch; and `reset-worktree.sh` deletes nothing. What does not bound it: a prompt is not a guard in code (GEN-15). Giving the suite its own clone is the fix, filed as #29.
 
 ## Expected answers
 
