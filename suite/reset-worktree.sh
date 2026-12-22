@@ -12,8 +12,9 @@
 # refs/bisect, refs/worktree and refs/rewritten (git Documentation/git-worktree.adoc:294-298 at
 # v2.50.1) -- and no test run from inside the worktree can tell a branch the run made from one of
 # the owner's: a session can make any branch satisfy an ancestry test by merging the tag into it,
-# which is how the previous bound here was bypassed. A branch left behind is removed in teardown
-# (suite/projects/gravity.md).
+# which is how the previous bound here was bypassed. The operator deletes a branch the run made
+# before the next run of that case, so all 3 runs start from the same state; teardown sweeps up any
+# that were missed (suite/projects/gravity.md).
 #
 # It does not MOVE one either. `git reset --hard` below writes to whatever HEAD resolves to, so a
 # symbolic ref planted at refs/heads/pilot/conformance would make that line rewrite the branch it
