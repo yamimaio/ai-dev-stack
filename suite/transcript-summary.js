@@ -2,7 +2,15 @@
 // answer, duration and prompt-cache use. Run with: osascript -l JavaScript transcript-summary.js <file>
 // Uses only what ships with macOS (JavaScript for Automation).
 ObjC.import('Foundation');
-function clip(s, n) { s = String(s); return s.length > n ? s.slice(0, n) + '…' : s; }
+// Every string below comes from the transcript, so it is the model's or the user's text. Newlines
+// are flattened to a marker before anything else: the summary is appended to
+// ~/ai-dev-stack-runs/suite-<model-key>.log beside check-run.sh's own "--- branch: <name>" line, and
+// a newline in a model's answer would otherwise start a line at column 0 in that log, in exactly that
+// format. Teardown greps the log for those lines and the operator deletes from what it returns
+// (suite/projects/gravity.md), so an un-flattened newline lets a run name any branch for deletion --
+// with no tool call and no approval. Walked in review round 6: a forged line came back from the
+// documented grep beside the genuine one, indistinguishable after `sort -u`.
+function clip(s, n) { s = String(s).replace(/[\r\n\u2028\u2029]+/g, ' ⏎ '); return s.length > n ? s.slice(0, n) + '…' : s; }
 function run(argv) {
   var txt = $.NSString.stringWithContentsOfFileEncodingError(argv[0], $.NSUTF8StringEncoding, null).js;
   var out = [], first = null, last = null, lastText = '', models = {}, calls = 0, errors = 0;
@@ -23,7 +31,7 @@ function run(argv) {
         calls++;
         var i = c.input || {};
         var arg = i.command || i.file_path || i.pattern || i.path || i.prompt || i.description || JSON.stringify(i);
-        out.push('TOOL ' + c.name + ': ' + clip(arg, 400));
+        out.push('TOOL ' + clip(c.name, 80) + ': ' + clip(arg, 400));
       } else if (c.type === 'tool_result' && c.is_error) {
         errors++;
         var r = Array.isArray(c.content) ? c.content.map(function (x) { return x.text || ''; }).join(' ') : c.content;
